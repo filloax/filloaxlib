@@ -51,8 +51,10 @@ dependencies {
 
     utils.includeLibs.forEach { api(it) }
 
-    testCompileOnly( libs.junit.jupiter )
-    testCompileOnly( libs.gson )
+    testImplementation( libs.junit.jupiter )
+    testImplementation( libs.gson )
+    testImplementation( libs.kotlin.stdlib )
+    testImplementation( libs.log4j )
     testRuntimeOnly( libs.junit.launcher )
 }
 
