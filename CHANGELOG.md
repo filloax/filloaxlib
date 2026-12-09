@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.0
+
+- Add config migration utilities
+
 ## 0.42.4
 
 - Fix neoforge toml
