@@ -1,5 +1,5 @@
 [versions]
-    modversion = "0.42.4"
+    modversion = "0.43.0"
 
 # General Dependencies
     minecraft-range = "26.3"
