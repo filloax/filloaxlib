@@ -9,8 +9,8 @@ import java.util.*
 // Cross ver handling
 
 interface CodecCrossVer {
-    fun <T> optionalFromDataResult(dataResult: DataResult<T>): Optional<T>
-    fun <T> validateCodec(codec: MapCodec<T>, checker: (T) -> DataResult<T>): MapCodec<T>
+    fun <T : Any> optionalFromDataResult(dataResult: DataResult<T>): Optional<T>
+    fun <T : Any> validateCodec(codec: MapCodec<T>, checker: (T) -> DataResult<T>): MapCodec<T>
 
     companion object {
         val inst = CodecCrossVerImpl()

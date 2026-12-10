@@ -53,7 +53,7 @@ inline fun <reified T : Tag> CompoundTag.getOrPut(key: String, default: T): T {
  * Convenient way to load values from NBT using a codec.
  * Will not load if key is not present.
  */
-fun <T> CompoundTag.loadField(name: String, codec: Codec<T>, setter: (T) -> Unit) {
+fun <T : Any> CompoundTag.loadField(name: String, codec: Codec<T>, setter: (T) -> Unit) {
     val value = loadField(name, codec)
     if (value != null) {
         setter(value)
@@ -64,7 +64,7 @@ fun <T> CompoundTag.loadField(name: String, codec: Codec<T>, setter: (T) -> Unit
  * Convenient way to load values from NBT using a codec.
  * Will return null if key is not present.
  */
-fun <T> CompoundTag.loadField(name: String, codec: Codec<T>): T? {
+fun <T : Any> CompoundTag.loadField(name: String, codec: Codec<T>): T? {
     return this.get(name)?.let{ tag ->
         try {
             codec.decode(NbtOps.INSTANCE, tag).getOrThrow {
@@ -81,11 +81,11 @@ fun <T> CompoundTag.loadField(name: String, codec: Codec<T>): T? {
  * Convenient way to save values to NBT using a codec.
  * Will silently avoid saving if value is null.
  */
-fun <T> CompoundTag.saveField(name: String, codec: Codec<T>, getter: () -> T?) {
+fun <T : Any> CompoundTag.saveField(name: String, codec: Codec<T>, getter: () -> T?) {
     val value = getter()
     if (value != null) {
         try {
-            this.put(name, codec.encodeStart(NbtOps.INSTANCE, getter()).getOrThrow {
+            this.put(name, codec.encodeStart(NbtOps.INSTANCE, value).getOrThrow {
                 throw Exception("Error in encoding $name: $it")
             })
         } catch (e: Exception) {

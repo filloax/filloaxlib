@@ -21,7 +21,8 @@ import net.minecraft.world.level.biome.Biome
 import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.levelgen.GenerationStep
 import net.minecraft.world.level.levelgen.Heightmap
-import net.minecraft.world.level.levelgen.WorldGenerationContext
+import net.minecraft.world.level.levelgen.VerticalAnchor
+import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure.MaxDistance
 import net.minecraft.world.level.levelgen.heightproviders.ConstantHeight
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece
@@ -174,7 +175,7 @@ class ForcePosJigsawStructure(
             super.findGenerationPoint(context)
         } else {
             val chunkPos = context.chunkPos()
-            val y = startHeight.sample(context.random(), WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()))
+            val y = startHeight.sample(context.random(), VerticalAnchor.Context.from(context.chunkGenerator(), context.heightAccessor()))
             val worldgenRandom = context.random()
             // defaultRotation cannot be null if useRotationInDefaultPlacement, see verify above
             val rotation = curNextPlaceRotation ?: if (useRotationInDefaultPlacement) defaultRotation!! else Rotation.getRandom(worldgenRandom)
@@ -192,7 +193,7 @@ class ForcePosJigsawStructure(
             JigsawPlacementExtra.addPieces(
                 context, startPool, startJigsawName, maxDepth, pos, useExpansionHack,
                 if (thisGenUsesForcedY) Optional.empty() else projectStartToHeightmap,
-                maxDistanceFromCenter.horizontal,   // changed in 1.21.10, we only care about the horizontal distance at the moment
+                maxDistanceFromCenter,
                 PoolAliasLookup.create(this.poolAliases, pos, context.seed()),
                 dimensionPadding, liquidSettings,
                 rotation,
@@ -227,7 +228,7 @@ object JigsawPlacementExtra {
         pos: BlockPos,
         useExpansionHack: Boolean,
         projectStartToHeightmap: Optional<Heightmap.Types>,
-        maxDistanceFromCenter: Int,
+        maxDistanceFromCenter: MaxDistance,
         aliasLookup: PoolAliasLookup,
         dimensionPadding: DimensionPadding,
         liquidSettings: LiquidSettings,
@@ -243,7 +244,7 @@ object JigsawPlacementExtra {
         val registry = registryAccess.lookupOrThrow(Registries.TEMPLATE_POOL)
         val structureTemplatePool = startPool.unwrapKey()
             .flatMap { resourceKey: ResourceKey<StructureTemplatePool>? ->
-                registry.getOptional(aliasLookup.lookup(resourceKey!!))
+                registry.get(aliasLookup.lookup(resourceKey!!)).map { it.value() }
             }
             .orElse(startPool.value()) as StructureTemplatePool
         val structurePoolElement = structureTemplatePool.getRandomTemplate(worldgenRandom)
@@ -308,18 +309,18 @@ object JigsawPlacementExtra {
                     list.add(poolElementStructurePiece)
                     if (maxDepth > 0) {
                         val aABB = AABB(
-                            (i - maxDistanceFromCenter).toDouble(),
+                            (i - maxDistanceFromCenter.horizontal).toDouble(),
                             max(
-                                (m - maxDistanceFromCenter).toDouble(),
+                                (m - maxDistanceFromCenter.vertical).toDouble(),
                                 (levelHeightAccessor.minY + dimensionPadding.bottom()).toDouble()
                             ),
-                            (j - maxDistanceFromCenter).toDouble(),
-                            (i + maxDistanceFromCenter + 1).toDouble(),
+                            (j - maxDistanceFromCenter.horizontal).toDouble(),
+                            (i + maxDistanceFromCenter.horizontal + 1).toDouble(),
                             min(
-                                (m + maxDistanceFromCenter + 1).toDouble(),
+                                (m + maxDistanceFromCenter.vertical + 1).toDouble(),
                                 (levelHeightAccessor.maxY - dimensionPadding.top()).toDouble()
                             ),
-                            (j + maxDistanceFromCenter + 1).toDouble()
+                            (j + maxDistanceFromCenter.horizontal + 1).toDouble()
                         )
                         val voxelShape = Shapes.join(
                             Shapes.create(aABB),

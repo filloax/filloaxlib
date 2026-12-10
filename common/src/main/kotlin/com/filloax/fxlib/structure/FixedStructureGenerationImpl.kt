@@ -170,11 +170,10 @@ object FixedStructureGenerationImpl : FixedStructureGeneration {
             serverLevel.structureTemplateManager,
             serverLevel.seed,
             ChunkPos(SectionPos.blockToSectionCoord(spawnData.pos.x), SectionPos.blockToSectionCoord(spawnData.pos.z)),
-            0,
             serverLevel
         ) { true }
 
-        if (!structureStart.isValid) {
+        if (structureStart == null || structureStart.pieces.isEmpty()) {
             FxLib.logger.error("Failed to place ${spawnData.structure} at ${spawnData.pos}")
             return false
         }

@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.registries.Registries
+import net.minecraft.resources.Identifier
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
 import net.minecraft.resources.ResourceKey
@@ -206,6 +207,10 @@ data class PlacedStructureData(
 
     fun save(ctx: StructurePieceSerializationContext): CompoundTag {
         return CompoundTag().also { tag ->
+            // Vanilla doesn't save the structure id in the StructureStart since 26.4
+            ctx.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(structure)?.let {
+                tag.putString("StructureId", it.toString())
+            }
             tag.put("StructureStart", structureStart.createTag(ctx, structureStart.chunkPos))
             tag.put("BlockPos", BlockPos.CODEC.encodeStart(NbtOps.INSTANCE, pos).orThrow)
         }
@@ -213,10 +218,16 @@ data class PlacedStructureData(
 
     companion object {
         fun load(tag: CompoundTag, ctx: StructurePieceSerializationContext, level: ServerLevel): PlacedStructureData {
+            val startTag = tag.getCompound("StructureStart").get()
+            // Older saves stored the id in the start tag itself
+            val structureId = tag.getString("StructureId").or { startTag.getString("id") }.get()
+            val structure = ctx.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getValue(Identifier.parse(structureId))
+                ?: throw IllegalStateException("Unknown structure $structureId in $tag")
             return PlacedStructureData(
-                StructureStart.loadStaticStart(ctx, tag.getCompound("StructureStart").get(), level.seed)
+                StructureStart.load(ctx, startTag, level.seed, structure)
                     ?: throw IllegalStateException("Couldn't load structure start from $tag"),
-                BlockPos.CODEC.decode(NbtOps.INSTANCE, tag.get("BlockPos")).getOrThrow {
+                BlockPos.CODEC.decode(NbtOps.INSTANCE, tag.get("BlockPos") ?: throw IllegalStateException("No BlockPos in $tag")).getOrThrow {
                     Exception("Error in decoding BlockPos: $it")
                 }.first,
             )

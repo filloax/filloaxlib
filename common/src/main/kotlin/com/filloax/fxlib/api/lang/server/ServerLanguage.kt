@@ -105,7 +105,7 @@ class ServerLanguage (private val values: Map<String, String>, private val defau
     override fun getVisualOrder(text: FormattedText): FormattedCharSequence {
         // based on vanilla code
         return FormattedCharSequence { formattedCharSink: FormattedCharSink ->
-            text.visit(
+            text.visitUnbounded(
                 { style: Style, string: String ->
                     if (StringDecomposer.iterateFormatted(string, style, formattedCharSink))
                         Optional.empty()

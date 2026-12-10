@@ -2,14 +2,14 @@
     modversion = "0.43.0"
 
 # General Dependencies
-    minecraft-range = "26.3"
-    minecraft-range-fabric = ">=26.3"
-    minecraft = "26.3"
+    minecraft-range = "26.4"
+    minecraft-range-fabric = ">=26.4"
+    minecraft = "26.4"
     # Get versions from https://parchmentmc.org/docs/getting-started
     #parchment-minecraft = "26.2-snapshot-1"
     #parchment = "2025.12.20"
     # Get versions from https://projects.neoforged.net/neoforged/neoform
-    neoform = "26.3-1" # vanilla neoforge configuration
+    neoform = "26.4-1" # vanilla neoforge configuration
 
 # Kotlin
     kotlin = "2.4.0"
@@ -17,15 +17,15 @@
 
 # Fabric Settings
     # Get versions from https://github.com/FabricMC/fabric-loader/releases
-    fabric = "0.19.5"
+    fabric = "0.20.1"
     # Get versions from https://modrinth.com/mod/fabric-api/versions
-    fabric-api = "0.160.7+26.3"
+    fabric-api = "0.169.3+26.4"
     fabric-language-kotlin = "1.14.1+kotlin.2.4.20"
 
 # Neoforge Settings
     # Get versions from https://projects.neoforged.net/neoforged/neoforge
-    neoforge = "26.3.0.3-beta"
-    neoforge-range = "[26.3.0.3-beta,26.4)"
+    neoforge = "26.4.0.4-beta"
+    neoforge-range = "[26.4.0.4-beta,26.5)"
     kotlinforge = "6.3.0"
     kotlinforge-range = "[6.2.0,)"
 
@@ -45,7 +45,7 @@
 # Plugins
     plugin-dokka = "2.0.0"
     plugin-mixin = "0.7.38"
-    plugin-loom = "1.18.2"
+    plugin-loom = "1.20.0-alpha.37"
     # Get versions from https://projects.neoforged.net/neoforged/moddevgradle
     plugin-moddev = "2.0.147"
     plugin-idea-ext = "1.4.1"

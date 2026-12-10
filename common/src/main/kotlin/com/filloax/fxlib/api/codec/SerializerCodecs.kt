@@ -38,12 +38,12 @@ fun <T : Any> KSerializer<T>.streamCodec(json: Json = JSON): StreamCodec<Registr
     })
 }
 
-private class K2DfuDecoder<A>(
+private class K2DfuDecoder<A : Any>(
     private val serializer: KSerializer<A>,
     private val json: Json = JSON,
 ) : Decoder<A> {
     @SuppressWarnings("unchecked")
-    override fun <T> decode(ops: DynamicOps<T>, input: T): DataResult<Pair<A, T>> {
+    override fun <T : Any> decode(ops: DynamicOps<T>, input: T): DataResult<Pair<A, T>> {
         val jsonElement = if (input is Tag) convertNbt(input) else
             Dynamic.convert(ops, JsonOps.INSTANCE, input)
         return try {
@@ -77,11 +77,11 @@ private class K2DfuDecoder<A>(
     }
 }
 
-private class K2DfuEncoder<A>(
+private class K2DfuEncoder<A : Any>(
     val serializer: KSerializer<A>,
     val json: Json = JSON,
 ) : Encoder<A> {
-    override fun <T> encode(input: A, ops: DynamicOps<T>, prefix: T): DataResult<T> {
+    override fun <T : Any> encode(input: A, ops: DynamicOps<T>, prefix: T): DataResult<T> {
         val jsonElement = try {
             json.encodeToJsonElement(serializer, input).toGson()
         } catch(e: SerializationException) {
