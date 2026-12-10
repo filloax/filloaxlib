@@ -4,6 +4,21 @@
 
 - Add config migration utilities
 
+## 0.44.0
+
+- [26.4] port to 26.4
+  - Codecs want T:Any now
+  - Remove ArgumentTypeInfo related utilities as MC removed em
+  - StructureStart in vanilla no longer saves id, so do it manually for the tracking
+  - jigsaws take MaxDistance object now
+  - misc signature changes
+  - deps and gradle update
+  - (Missing 26.4 KFF, will release in same version when it is out)
+
+## 0.43.0
+
+- Add config migrator to simplify port to YACL in my mods
+
 ## 0.42.4
 
 - Fix neoforge toml
