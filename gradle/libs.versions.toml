@@ -26,7 +26,7 @@
     # Get versions from https://projects.neoforged.net/neoforged/neoforge
     neoforge = "26.4.0.4-beta"
     neoforge-range = "[26.4.0.4-beta,26.5)"
-    kotlinforge = "6.3.0"
+    kotlinforge = "6.6.0"
     kotlinforge-range = "[6.2.0,)"
 
 # Dependencies
