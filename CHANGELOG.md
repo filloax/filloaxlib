@@ -1,9 +1,5 @@
 # Changelog
 
-## 0.43.0
-
-- Add config migration utilities
-
 ## 0.44.0
 
 - [26.4] port to 26.4
