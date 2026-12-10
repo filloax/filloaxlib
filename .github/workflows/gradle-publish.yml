@@ -1,5 +1,7 @@
 #   "chore: release": all targets
 #   "chore: release(modrinth)": only x platform (github, modrinth)
+#   "chore: release[fabric,neoforge]": only x version types (base, fabric, neoforge)
+#   "chore: release(modrinth)[fabric]": both
 on:
   workflow_dispatch:
   push:
@@ -20,6 +22,9 @@ jobs:
       mc_version_range: ${{ steps.mc_version_range.outputs.value }}
       github: ${{ steps.targets.outputs.github }}
       modrinth: ${{ steps.targets.outputs.modrinth }}
+      base: ${{ steps.targets.outputs.base }}
+      fabric: ${{ steps.targets.outputs.fabric }}
+      neoforge: ${{ steps.targets.outputs.neoforge }}
 
     steps:
     - name: Read release targets
@@ -28,18 +33,30 @@ jobs:
         COMMIT_MSG: ${{ github.event.head_commit.message }}
       run: |
         ALL="github modrinth"
+        ALL_TYPES="base fabric neoforge"
         TARGETS=$(grep -o -m1 'chore: release([^)]*)' <<< "$COMMIT_MSG" | sed 's/.*(\(.*\))/\1/' | tr ',' ' ' || true)
         TARGETS=${TARGETS:-$ALL}
+        TYPES=$(grep -o -m1 'chore: release\(([^)]*)\)\?\[[^]]*\]' <<< "$COMMIT_MSG" | sed 's/.*\[\(.*\)\]/\1/' | tr ',' ' ' || true)
+        TYPES=${TYPES:-$ALL_TYPES}
         for t in $TARGETS; do
           if ! grep -qw "$t" <<< "$ALL"; then
             echo "::error::Unknown release target '$t' (valid: $ALL)"
             exit 1
           fi
         done
+        for t in $TYPES; do
+          if ! grep -qw "$t" <<< "$ALL_TYPES"; then
+            echo "::error::Unknown release type '$t' (valid: $ALL_TYPES)"
+            exit 1
+          fi
+        done
         for t in $ALL; do
           if grep -qw "$t" <<< "$TARGETS"; then echo "$t=true" >> $GITHUB_OUTPUT; else echo "$t=false" >> $GITHUB_OUTPUT; fi
         done
-        echo "Release targets: $TARGETS"
+        for t in $ALL_TYPES; do
+          if grep -qw "$t" <<< "$TYPES"; then echo "$t=true" >> $GITHUB_OUTPUT; else echo "$t=false" >> $GITHUB_OUTPUT; fi
+        done
+        echo "Release targets: $TARGETS, types: $TYPES"
 
     - uses: actions/checkout@v4
 
@@ -105,7 +122,7 @@ jobs:
   release-github:
     name: Release (GitHub + Jitpack)
     needs: build
-    if: needs.build.outputs.github == 'true'
+    if: needs.build.outputs.github == 'true' && (needs.build.outputs.base == 'true' || needs.build.outputs.fabric == 'true' || needs.build.outputs.neoforge == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -116,6 +133,21 @@ jobs:
       with:
         name: build-artifacts
 
+    - name: Select release files
+      id: files
+      env:
+        BASE: ${{ needs.build.outputs.base }}
+        FABRIC: ${{ needs.build.outputs.fabric }}
+        NEOFORGE: ${{ needs.build.outputs.neoforge }}
+      run: |
+        {
+          echo "list<<EOF"
+          [ "$BASE" = "true" ] && echo "base/build/libs/*.jar"
+          [ "$FABRIC" = "true" ] && echo "fabric/build/libs/*.jar"
+          [ "$NEOFORGE" = "true" ] && echo "neoforge/build/libs/*.jar"
+          echo "EOF"
+        } >> $GITHUB_OUTPUT
+
     - name: Publish (GitHub)
       id: publish_github
       uses: softprops/action-gh-release@v2
@@ -124,15 +156,13 @@ jobs:
         body_path: latest_changelog.txt
         token: ${{ secrets.GITHUB_TOKEN }}
         make_latest: true
+        overwrite_files: true
         tag_name: "${{ needs.build.outputs.version }}-${{ needs.build.outputs.mc_version }}"
         target_commitish: ${{ github.sha }}
-        files: |
-          base/build/libs/*.jar
-          fabric/build/libs/*.jar
-          neoforge/build/libs/*.jar
+        files: ${{ steps.files.outputs.list }}
 
     - name: Trigger Jitpack build
-      if: steps.publish_github.outcome == 'success'
+      if: steps.publish_github.outcome == 'success' && needs.build.outputs.base == 'true'
       run: |
         sleep 10s && curl --max-time 0 -L \
           https://jitpack.io/com/github/filloax/filloaxlib/filloaxlib-common/${{ needs.build.outputs.version }}-${{ needs.build.outputs.mc_version }}/filloaxlib-common-${{ needs.build.outputs.version }}-${{ needs.build.outputs.mc_version }}.pom
@@ -141,7 +171,7 @@ jobs:
     name: Publish (${{ matrix.name }})
     needs: build
     runs-on: ubuntu-latest
-    if: needs.build.outputs.modrinth == 'true'
+    if: needs.build.outputs.modrinth == 'true' && (needs.build.outputs.fabric == 'true' || needs.build.outputs.neoforge == 'true')
     strategy:
       fail-fast: false
       matrix:
@@ -158,13 +188,16 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+      if: needs.build.outputs[matrix.platform] == 'true'
 
     - name: Download build artifacts
+      if: needs.build.outputs[matrix.platform] == 'true'
       uses: actions/download-artifact@v4
       with:
         name: build-artifacts
 
     - name: Publish
+      if: needs.build.outputs[matrix.platform] == 'true'
       uses: Kir-Antipov/mc-publish@v3.3
       id: mc_publish
       with:
@@ -183,3 +216,4 @@ jobs:
         changelog-file: latest_changelog.txt
 
     - run: echo "Published ${{ matrix.name }}!"
+      if: needs.build.outputs[matrix.platform] == 'true'
